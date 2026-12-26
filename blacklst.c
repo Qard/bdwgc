@@ -132,12 +132,27 @@ STATIC void GC_copy_bl(word *old, word *dest)
 
 static word total_stack_black_listed(void);
 
+/* Return the number of the entries set in GC_old_stack_bl.     */
+static word number_of_stack_bl_entries(void)
+{
+    word i;
+    word result = 0;
+
+    for (i = 0; i < PHT_SIZE; i++) {
+        word bits = GC_old_stack_bl[i];
+
+        for (; bits != 0; bits &= bits - 1) result++;
+    }
+    return result;
+}
+
 /* Signal the completion of a collection.  Turn the incomplete black    */
 /* lists into new black lists, etc.                                     */
 GC_INNER void GC_promote_black_lists(void)
 {
     word * very_old_normal_bl = GC_old_normal_bl;
     word * very_old_stack_bl = GC_old_stack_bl;
+    word total;
 
     GC_old_normal_bl = GC_incomplete_normal_bl;
     GC_old_stack_bl = GC_incomplete_stack_bl;
@@ -154,6 +169,14 @@ GC_INNER void GC_promote_black_lists(void)
     if (GC_total_stack_black_listed != 0) {
         GC_black_list_spacing =
                 HBLKSIZE*(GC_heapsize/GC_total_stack_black_listed);
+    }
+    /* The above considers only the pages which are already in the heap, */
+    /* which is not representative if the heap is small.  Do not expect  */
+    /* the memory we get by expanding the heap to be better than the     */
+    /* average of the whole table.                                       */
+    total = number_of_stack_bl_entries();
+    if (total != 0 && GC_black_list_spacing > HBLKSIZE*(PHT_ENTRIES/total)) {
+        GC_black_list_spacing = HBLKSIZE*(PHT_ENTRIES/total);
     }
     if (GC_black_list_spacing < 3 * HBLKSIZE) {
         GC_black_list_spacing = 3 * HBLKSIZE;

@@ -64,8 +64,23 @@ GC_INNER ptr_t GC_alloc_large(size_t lb, int k, unsigned flags)
             h = GC_allochblk(lb, k, flags);
         }
 #   endif
-    while (0 == h && GC_collect_or_expand(n_blocks, flags != 0, retry)) {
+    while (0 == h) {
+        word old_heapsize = GC_heapsize;
+
+        if (!GC_collect_or_expand(n_blocks, flags != 0, retry)) break;
         h = GC_allochblk(lb, k, flags);
+        if (0 == h && GC_heapsize > old_heapsize) {
+          /* The heap now has a free block which is big enough, thus    */
+          /* the request has been rejected because of black-listing.    */
+          /* GC_black_list_spacing is an estimation based only on the   */
+          /* pages of the heap at the latest collection; it is too big  */
+          /* if the black-listed pages are denser elsewhere (e.g. there */
+          /* are many pointers to client-allocated stacks).  Unless it  */
+          /* is corrected, expanding the heap further might never help. */
+          /* It is recomputed at the end of the next collection.        */
+          GC_black_list_spacing /= 2;
+          h = GC_allochblk(lb, k, flags);
+        }
         retry = TRUE;
     }
     if (h == 0) {

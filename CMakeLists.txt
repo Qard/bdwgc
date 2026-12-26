@@ -767,6 +767,10 @@ if (build_tests)
   target_link_libraries(hugetest PRIVATE gc)
   add_test(NAME hugetest COMMAND hugetest)
 
+  add_executable(large_alloc_test tests/large_alloc_test.c)
+  target_link_libraries(large_alloc_test PRIVATE gc)
+  add_test(NAME large_alloc_test COMMAND large_alloc_test)
+
   add_executable(leaktest tests/leak_test.c)
   target_link_libraries(leaktest PRIVATE gc)
   add_test(NAME leaktest COMMAND leaktest)
