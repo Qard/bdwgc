@@ -78,8 +78,10 @@ GC_INNER ptr_t GC_alloc_large(size_t lb, int k, unsigned flags)
           /* are many pointers to client-allocated stacks).  Unless it  */
           /* is corrected, expanding the heap further might never help. */
           /* It is recomputed at the end of the next collection.        */
-          GC_black_list_spacing /= 2;
-          h = GC_allochblk(lb, k, flags);
+          do {
+            GC_black_list_spacing /= 2;
+            h = GC_allochblk(lb, k, flags);
+          } while (0 == h && GC_black_list_spacing >= 3 * HBLKSIZE);
         }
         retry = TRUE;
     }

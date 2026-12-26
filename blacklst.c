@@ -175,7 +175,9 @@ GC_INNER void GC_promote_black_lists(void)
     /* the memory we get by expanding the heap to be better than the     */
     /* average of the whole table.                                       */
     total = number_of_stack_bl_entries();
-    if (total != 0 && GC_black_list_spacing > HBLKSIZE*(PHT_ENTRIES/total)) {
+    /* If there are fewer entries, then the maximum below is what limits. */
+    if (total > PHT_ENTRIES / MAXHINCR
+        && GC_black_list_spacing > HBLKSIZE*(PHT_ENTRIES/total)) {
         GC_black_list_spacing = HBLKSIZE*(PHT_ENTRIES/total);
     }
     if (GC_black_list_spacing < 3 * HBLKSIZE) {
